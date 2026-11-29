@@ -34,11 +34,11 @@ Uso este registro para explicar as decisões que definem o MVP atual do NextHub.
 - **Alternativas que considerei:** eu poderia armazenar credenciais em texto, expor uploads como arquivos estáticos ou integrar um provedor externo de identidade.
 - **Por que escolhi isso:** a abordagem atende ao MVP local e evita acesso público direto aos currículos. Um deploy de produção ainda exige sessões compartilhadas duráveis e armazenamento gerenciado de arquivos.
 
-## 24 de novembro de 2026 — Recomendações explicáveis
+## 24 de novembro de 2026 — Recomendações explicáveis (comportamento atual esclarecido em 29 de novembro)
 
-- **Minha decisão:** calculo recomendações deterministicamente a partir de interesses, formação e formato desejado do estudante e exibo uma justificativa curta para cada correspondência.
+- **Minha decisão:** calculo até três recomendações deterministicamente a partir da área de interesse selecionada pelo estudante, dos nomes dos cursos e do formato desejado, e exibo uma justificativa curta para cada correspondência. Não chamo um serviço externo de IA, e o campo de formação não é usado no cálculo atual das recomendações.
 - **Alternativas que considerei:** eu poderia usar ordenação aleatória, recomendações somente por palavra-chave ou ranking opaco por serviço externo de IA.
-- **Por que escolhi isso:** o resultado é previsível e fácil de explicar na apresentação, sem API externa ou custo de serviço.
+- **Por que escolhi isso:** o resultado é previsível e fácil de explicar na apresentação; o estudante pode selecionar uma única área de interesse no mesmo estilo do filtro do mural, sem API externa ou custo de serviço.
 
 ## 24 de novembro de 2026 — Navegação de salvos e candidaturas
 
@@ -108,8 +108,28 @@ Uso este registro para explicar as decisões que definem o MVP atual do NextHub.
 - **Alternativas que considerei:** eu poderia manter um botão de currículo separado na linha do candidato ou deixar o status em outra linha.
 - **Por que escolhi isso:** organizo a linha do candidato sem remover o acesso ao currículo.
 
-## Preparação de hospedagem em planos gratuitos
+## Preparação de hospedagem em planos gratuitos (decisão inicial; status atualizado em 29 de novembro)
 
-- **Minha decisão:** preservei SQLite e arquivos locais como padrão de desenvolvimento e adicionei um perfil `prod` com PostgreSQL/Flyway, sessões JDBC e currículos em bucket privado do Supabase Storage. Preparei o front-end para Vercel e a API Java para Render com Docker, sem publicar os serviços.
+- **Minha decisão naquela época:** preservei SQLite e arquivos locais como padrão de desenvolvimento e adicionei um perfil `prod` com PostgreSQL/Flyway, sessões JDBC e currículos em bucket privado do Supabase Storage. Preparei o front-end para Vercel e a API Java para Render com Docker; na época deste registro, ainda não havia publicado os serviços.
 - **Alternativas que considerei:** eu poderia substituir a arquitetura local, usar armazenamento público de currículos ou publicar antes de validar serviços e credenciais.
-- **Por que escolhi isso:** mantenho o fluxo local existente e documento um caminho de hospedagem reproduzível, mantendo segredos e documentos fora do front-end. Os planos gratuitos têm suspensão por inatividade, limites de recursos e ausência de garantias adequadas para produção; por isso, trato o deploy como demonstração e exijo serviços pagos e backups para uso confiável.
+- **Por que escolhi isso:** mantenho o fluxo local existente e documento um caminho de hospedagem reproduzível, mantendo segredos e documentos fora do front-end.
+- **Status atual:** a API de produção está hospedada no Render e usa PostgreSQL e Storage privado do Supabase. O rewrite da Vercel aponta para a API Render. Os logs de deploy confirmaram baseline Flyway do schema existente na versão `0` e aplicação de V1 e V2, chegando à versão `2`. Este repositório não verifica a disponibilidade atual dos serviços nem o estado do deploy do front-end na Vercel.
+- **Nota operacional:** cotas e comportamentos dos planos gratuitos podem mudar. Não dependa de arquivos locais efêmeros para dados persistentes de produção; use backups verificados e confirme os limites atuais dos provedores antes de depender do deploy.
+
+## 28–29 de novembro de 2026 — Carregamento de ambiente, sessões e banco de produção
+
+- **Minha decisão:** mantive SQLite, arquivos locais e o perfil padrão de desenvolvimento para execuções locais, usando PostgreSQL, Flyway, Spring Session JDBC e Supabase Storage em `prod`. Adicionei o carregamento opcional de `Back-end/.env` antes da inicialização do Spring, com prioridade para variáveis já existentes no sistema operacional.
+- **Alternativas que considerei:** eu poderia exigir que desenvolvedores exportassem cada variável manualmente, carregar no Spring o `.env.example` da raiz ou forçar o perfil de produção em todas as execuções.
+- **Por que escolhi isso:** o arquivo opcional do back-end simplifica o desenvolvimento no Windows sem alterar a prioridade das variáveis de produção nem exigir credenciais de produção para os padrões locais. O baseline Flyway permite iniciar com o schema `public` existente no Supabase sem histórico anterior; o deploy registrado aplicou V1 e V2 em seguida.
+
+## 29 de novembro de 2026 — Seed de demonstração aditivo
+
+- **Minha decisão:** configurei o seed opcional para inserir somente registros ausentes, com verificações individuais de usuários, oportunidades, candidaturas e favoritos. Os registros existentes são preservados; conflitos de ID ou e-mail de usuário são ignorados sem sobrescrever contas. O seed não cria nem altera currículos.
+- **Alternativas que considerei:** eu poderia exigir uma tabela de usuários vazia ou substituir registros que coincidissem com o seed.
+- **Por que escolhi isso:** os dados da apresentação podem ser adicionados a um banco que já contém usuários reais sem apagar ou alterar seus dados. `NEXTHUB_SEED_ENABLED` continua sendo um controle explícito e usa `false` por padrão em produção.
+
+## 29 de novembro de 2026 — Requisições de upload ao Supabase Storage
+
+- **Minha decisão:** monto as requisições de upload como `POST /storage/v1/object/{bucket}/{file_path}`, usando uma `SUPABASE_URL` que contém somente a raiz do projeto e os headers de autorização e `apikey` exclusivos do back-end.
+- **Alternativas que considerei:** eu poderia concatenar caminhos de Storage à URL configurada ou expor a chave de serviço no front-end.
+- **Por que escolhi isso:** um endpoint único e bem definido evita caminhos malformados, e manter a credencial no back-end preserva o limite de autorização existente. O comportamento de download permanece separado da montagem da requisição de upload.

@@ -100,3 +100,11 @@ Qualquer pessoa do time pode ser perguntada sobre qualquer parte do projeto. Use
 
 Bom trabalho — e que a semana seja intensa, colaborativa e bem documentada.
 
+## Estado do projeto em 29 de novembro de 2026
+
+Esta seção registra a implementação atual como contexto; o tema, os requisitos, os itens fora do escopo e os critérios de avaliação acima preservam o briefing original da imersão e não são uma lista de verificação atualizada.
+
+O NextHub agora tem um front-end React 18/Vite e uma API Java 25/Spring Boot 3.5.7. O desenvolvimento local usa SQLite, arquivos locais para currículos e o perfil padrão de desenvolvimento. A produção usa uma API hospedada no Render, PostgreSQL do Supabase com histórico Flyway na versão 2, Spring Session JDBC e Supabase Storage privado. O front-end está configurado para encaminhar requisições da API ao Render, mas este repositório não confirma o estado atual do deploy nem a disponibilidade do front-end na Vercel.
+
+A aplicação inclui contas de estudantes e empresas, publicação e busca de oportunidades, favoritos, candidaturas com gerenciamento básico de status e envio e acesso autorizado a currículos. Esses fluxos não constituem uma plataforma completa de recrutamento ou seleção. As recomendações são determinísticas, usam a única área de interesse selecionada pelo estudante, os nomes dos cursos e o formato desejado; não chamam serviços externos de IA. O GitHub Actions executa verificações e testes de navegador; o workflow não faz deploy da aplicação.
+

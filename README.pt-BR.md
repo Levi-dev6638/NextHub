@@ -11,21 +11,21 @@ Percebi que estudantes encontram oportunidades espalhadas por redes sociais, gru
 ## Funcionalidades do MVP
 
 - Implementei cadastro, login e logout para estudantes e empresas.
-- Criei o perfil do estudante com cursos, interesses, formação, formato desejado e disponibilidade.
+- Criei o perfil do estudante com uma área de interesse selecionada, cursos, formação, formato desejado e disponibilidade.
 - Adicionei upload de currículo PDF (máximo de 5 MB) e controle de acesso para o candidato e a empresa correspondente.
-- Implementei listagem, busca textual e filtros por tipo, formato, assunto e área.
+- Implementei listagem, busca textual e filtros por tipo, formato e área. A busca textual também considera o assunto.
 - Incluí detalhes de oportunidades, recomendações explicáveis, favoritos e candidaturas internas ou externas.
 - Permiti que empresas criem, editem e encerrem oportunidades, analisem candidatos e atualizem o status das candidaturas. Coloquei o acesso ao currículo dentro do perfil do candidato e deixei a atualização de status junto à ação de perfil. Estudantes também podem retirar as próprias candidaturas.
 - Configurei notificações derivadas das candidaturas para serem marcadas como lidas ao serem abertas; a bolinha aparece somente enquanto houver itens não lidos neste navegador.
 - Desenvolvi uma interface responsiva com tema claro/escuro, navegação por perfil e barra mobile fixa que respeita a área segura do dispositivo. Mantive as colunas da grade de favoritos mesmo com poucos itens, animei o indicador das abas e centralizei os detalhes das oportunidades em um modal com rolagem interna.
-- Preparei dados locais fictícios para a demonstração: 20 oportunidades, 10 usuários e 14 candidaturas.
+- Preparei dados fictícios para a demonstração: 20 oportunidades, 10 usuários, 14 candidaturas e 3 favoritos.
 
-No fluxo de candidatura interna, exijo um currículo. Para anúncios externos, direciono o estudante ao endereço de inscrição publicado. Calculo as recomendações de forma determinística usando interesses, formação e formato desejado; não chamo serviços externos de IA.
+No fluxo de candidatura interna, exijo um currículo. Para anúncios externos, direciono o estudante ao endereço de inscrição publicado. Calculo até três recomendações deterministicamente a partir da área de interesse selecionada, dos nomes dos cursos e do formato desejado; a aplicação não chama serviços externos de IA.
 
 ## Tecnologias
 
 - **Front-end:** escolhi React 18, Vite 6, JavaScript e CSS.
-- **Back-end:** escolhi Java 25, Spring Boot 3.5, Spring Data JPA, Hibernate 6 e Bean Validation.
+- **Back-end:** escolhi Java 25, Spring Boot 3.5.7, Spring Data JPA, Hibernate 6 e Bean Validation.
 - **Persistência:** uso SQLite e arquivos locais no desenvolvimento; para hospedagem, configurei PostgreSQL e Supabase Storage privado.
 - **Testes e qualidade:** uso JUnit 5, Spring Boot Test, Maven, ESLint e GitHub Actions.
 
@@ -36,6 +36,7 @@ No fluxo de candidatura interna, exijo um currículo. Para anúncios externos, d
 ├── Back-end/
 │   ├── src/main/java/br/com/nexthub/
 │   ├── src/main/resources/application.properties
+│   ├── src/main/resources/db/migration/
 │   ├── data/nexthub.sqlite
 │   ├── uploads/
 │   └── pom.xml
@@ -45,11 +46,12 @@ No fluxo de candidatura interna, exijo um currículo. Para anúncios externos, d
 │   └── eslint.config.js
 ├── .github/workflows/ci.yml
 ├── .env.example
-├── package.json              # Scripts da raiz
+├── scripts/maven-wrapper.mjs
+├── package.json              # Scripts de desenvolvimento e teste da raiz
 └── README.pt-BR.md
 ```
 
-Organizei `frontend/` e `Back-end/` como a única aplicação ativa. Importo os dados fictícios de `backend/data/seed.json` somente na primeira inicialização e mantenho os dados de execução no SQLite. Antes de qualquer manutenção manual, faço cópias de segurança de `Back-end/data/nexthub.sqlite`.
+Organizo `frontend/` e `Back-end/` como a única aplicação ativa. O build Maven inclui os dados fictícios de `backend/data/seed.json`. O seed só é executado quando habilitado e insere registros ausentes sem atualizar usuários, oportunidades, candidaturas ou favoritos existentes. Mantenho os dados locais de execução no SQLite e faço cópias de segurança de `Back-end/data/nexthub.sqlite` antes de qualquer manutenção manual.
 
 ## Pré-requisitos e instalação
 
@@ -65,7 +67,7 @@ npm --prefix frontend ci
 copy .env.example .env
 ```
 
-No macOS/Linux, use `cp .env.example .env` no lugar de `copy`. O `.env` da raiz configura somente o proxy do Vite. Opcionalmente, o back-end carrega `Back-end/.env` ao iniciar; se o arquivo não existir, usa os padrões de `application.properties`. Variáveis já definidas no sistema operacional têm prioridade. Não defina `SPRING_PROFILES_ACTIVE=prod` para o desenvolvimento local: sem essa configuração, o SQLite e o armazenamento local continuam sendo usados.
+No macOS/Linux, use `cp .env.example .env` no lugar de `copy`. O `.env` da raiz configura o proxy do Vite; `VITE_API_URL` usa `http://localhost:8080/api` por padrão. Os demais valores do `.env.example` são referências para deploy e não são carregados pelo Spring a partir do `.env` da raiz. Opcionalmente, o back-end carrega `Back-end/.env` antes de iniciar o Spring; se o arquivo não existir, usa os padrões de `application.properties`. Variáveis já definidas no sistema operacional têm prioridade. Não defina `SPRING_PROFILES_ACTIVE=prod` para o desenvolvimento local: sem essa configuração, o SQLite e o armazenamento local continuam sendo usados.
 
 ## Executar localmente
 
@@ -78,7 +80,7 @@ cd Back-end
 .\mvnw.cmd spring-boot:run
 ```
 
-No Git Bash, macOS ou Linux:
+Como alternativa, execute `npm run dev:backend` na raiz do repositório. No Git Bash, macOS ou Linux:
 
 ```sh
 cd Back-end
@@ -91,9 +93,9 @@ Terminal 2 — Vite:
 npm run dev:frontend
 ```
 
-Depois, acesso <http://localhost:5173>; o Vite encaminha minhas requisições `/api` para `http://localhost:8080`.
+Depois, acesso <http://localhost:5173/#/mural>; o Vite encaminha as requisições `/api` para a origem configurada em `VITE_API_URL`.
 
-Configurei o back-end para criar ou atualizar `Back-end/data/nexthub.sqlite` com Hibernate (`ddl-auto=update`) sem apagar dados existentes. Também posso configurar a origem permitida pelo CORS com `NEXTHUB_CORS_ALLOWED_ORIGIN` (padrão: `http://localhost:5173`).
+Configurei o back-end para criar ou atualizar `Back-end/data/nexthub.sqlite` com Hibernate (`ddl-auto=update`) sem apagar dados existentes. O seed local fica habilitado por padrão e é idempotente; em produção, permanece desabilitado por padrão. Também posso configurar a origem permitida pelo CORS com `NEXTHUB_CORS_ALLOWED_ORIGIN` (padrão: `http://localhost:5173`).
 
 Para demonstrar os fluxos, uso estas contas fictícias, ambas com a senha `demo1234`:
 
@@ -102,7 +104,7 @@ Para demonstrar os fluxos, uso estas contas fictícias, ambas com a senha `demo1
 
 ## Front-end
 
-Organizei o front-end com React, JSX, Vite e React Router. Coloquei as páginas em `frontend/src/pages/`, os componentes compartilhados em `frontend/src/components/` e a comunicação com a API em `frontend/src/services/api.js`. Uso a URL após `#` na navegação do React Router (por exemplo, `http://localhost:5173/#/mural`). Mantive a identidade visual e os layouts responsivos em `frontend/public/css/style.css`.
+Organizei o front-end com React, JSX, Vite e `HashRouter` do React Router; as rotas da aplicação aparecem após `#` (por exemplo, `http://localhost:5173/#/mural`). Coloquei as páginas em `frontend/src/pages/`, os componentes compartilhados em `frontend/src/components/`, as chamadas de API em `frontend/src/services/api.js` e o proxy Vite em `frontend/vite.config.js`. O front-end envia requisições `/api` e usa o rewrite da Vercel em produção.
 
 ## Endpoints da API
 
@@ -137,7 +139,7 @@ cd Back-end
 bash ./mvnw test
 ```
 
-Com os testes de integração do back-end, valido cadastro, atualização do perfil com persistência dos cursos, upload de currículo, envio e retirada de candidatura e publicação de oportunidades pela empresa. Com os 14 testes de navegador, valido cadastro e login, candidatura, publicação pela empresa, leitura de notificações, currículo e perfil de candidatos, interações de cards, abas, modais e navegação mobile durante a rolagem. Para rodar os testes de navegador, instalo o Chromium uma vez e executo:
+Atualmente, a suíte Maven cobre inicialização do back-end, fluxos de perfil e candidatura, idempotência do seed, carregamento de ambiente e montagem da requisição para Supabase Storage. Os 14 testes de navegador cobrem cadastro e login, candidaturas, publicação pela empresa, leitura de notificações, perfil e currículo de candidatos, interações de cards, abas, modais e navegação mobile durante a rolagem. Para rodar os testes de navegador, instalo o Chromium uma vez e executo:
 
 ```sh
 cd frontend
@@ -150,21 +152,25 @@ Configurei o Playwright para iniciar a API e o Vite automaticamente e usar um SQ
 
 ## CI
 
-Configurei o GitHub Actions para executar em pull requests direcionados à `main` e em pushes na `main`. O workflow instala as dependências Node, executa lint e build do front-end, testes Maven do back-end e fluxos E2E com Playwright. Mantive essa configuração em `.github/workflows/ci.yml`. A última execução que verifiquei para `dev`, no commit `7be0a89`, terminou com sucesso ([execução 7](https://github.com/Levi-dev6638/NextHub/actions/runs/45915995752)).
+Configurei o GitHub Actions para executar em pull requests direcionados à `main` e em pushes na `main`. O workflow instala as dependências Node e o Chromium, executa lint e build do front-end, testes do back-end e fluxos de caminho feliz com Playwright. Mantive essa configuração em `.github/workflows/ci.yml`. O workflow valida alterações; não contém uma etapa de deploy. Consulte o GitHub Actions para verificar uma execução específica.
 
 ## Persistência e segurança
 
-Modelei as tabelas principais para usuários, oportunidades, candidaturas, favoritos e currículos; calculo as recomendações no front-end a partir do perfil. Localmente, uso Hibernate (`ddl-auto=update`) com SQLite e armazenamento de arquivos em `Back-end/uploads/`. No perfil `prod`, uso PostgreSQL com migrações Flyway e sessões HTTP persistidas no banco. Os currículos ficam em um bucket privado do Supabase Storage; somente a API usa a chave de serviço, após verificar a autorização do estudante ou da empresa. Importo `backend/data/seed.json` somente quando habilitado e o banco ainda não tem usuários. Protejo senhas com hash BCrypt e limito currículos a 5 MB.
+Modelei tabelas para usuários, oportunidades, candidaturas, favoritos e currículos. A autenticação usa sessões HTTP no servidor e senhas com hash BCrypt. No desenvolvimento local, uso SQLite, Hibernate (`ddl-auto=update`), armazenamento local de arquivos e sessões em memória. No perfil `prod`, uso PostgreSQL, Flyway e sessões JDBC; o schema do Spring Session é gerenciado pela migration V2 e a inicialização automática de schema do Spring Session fica desabilitada. Em produção, os currículos ficam no Supabase Storage privado. A API valida PDFs de até 5 MB e autoriza o download pelo dono do currículo ou por uma empresa que recebeu candidatura desse estudante para uma de suas oportunidades. A chave de serviço do Supabase fica somente no back-end. O seed de produção é controlado por `NEXTHUB_SEED_ENABLED` e usa `false` por padrão.
 
-## Preparação para deploy (não publicado)
+## Configuração de hospedagem em produção
 
-Preparei a hospedagem com Vercel para o front-end, Render para a API Java e Supabase para PostgreSQL e currículos. Nenhum serviço foi criado ou publicado por este repositório. O fluxo recomendado é:
+O back-end de produção roda no Render e usa PostgreSQL e Storage privado do Supabase. `frontend/vercel.json` está configurado para encaminhar `/api/*` à API Render em `https://nexthub-backend.onrender.com`. O repositório registra essa integração, mas não confirma a disponibilidade atual dos serviços nem o estado do deploy do front-end na Vercel. O GitHub Actions executa verificações; não é o pipeline de deploy.
 
-1. **Supabase:** crie um projeto e um bucket de Storage privado chamado `nexthub-resumes`. Restrinja o bucket a PDFs e 5 MB. No painel **Connect**, copie os dados do **Shared Pooler — Session mode**; esse modo atende ao Render em IPv4 e é compatível com sessões JDBC e migrações. Use os dados do pooler para preencher a URL JDBC, usuário e senha. A primeira inicialização da API aplica a migração Flyway.
-2. **Render:** crie um Web Service Docker ligado ao repositório. Configure o diretório raiz como `.` (contexto de build na raiz), o Dockerfile como `Back-end/Dockerfile` e o health check como `/actuator/health`. Cadastre as variáveis abaixo no painel do serviço; não as coloque no código ou no front-end.
-3. **Vercel:** importe o repositório com `frontend/` como diretório raiz. O build Vite gera `dist/`; o app usa caminhos relativos `/api`, então não precisa de `VITE_API_URL` no deploy. Depois que o Render fornecer a URL pública, substitua `https://your-nexthub-api.onrender.com` em `frontend/vercel.json` pela origem real da API. O rewrite encaminha `/api/*` pelo mesmo domínio do front-end para manter a sessão do navegador.
+A configuração de produção é:
 
-Variáveis do serviço Render:
+1. **Supabase:** PostgreSQL e um bucket privado de Storage chamado `nexthub-resumes` são usados pela API de produção. `SUPABASE_URL` deve conter somente a origem do projeto, como `https://<project-ref>.supabase.co`, sem `/storage/v1` ou outro caminho. O banco usa os dados de conexão do pooler em modo Session.
+2. **Render:** a API é construída a partir da raiz do repositório com `Back-end/Dockerfile`; o Dockerfile compila com o Maven Wrapper e o perfil `production`. O servidor usa a porta de `PORT` (padrão `8080`) e disponibiliza `/actuator/health`.
+3. **Vercel:** configure `frontend/` como diretório do projeto. O Vite gera `dist/` e o rewrite existente encaminha `/api/*` ao Render para manter as sessões do navegador same-origin. O destino já aponta para a URL configurada da API; altere-o somente se a origem mudar.
+
+O banco de produção não tinha histórico Flyway quando recebeu baseline na versão `0`; os logs de implantação confirmaram a execução bem-sucedida de V1 e V2, chegando à versão `2`. V1 cria as tabelas da aplicação e V2 cria as tabelas do Spring Session JDBC. Inicializações posteriores usam o histórico existente e não reaplicam essas migrations concluídas.
+
+Configure estes valores no painel do Render, nunca no código-fonte ou no front-end:
 
 | Variável | Valor |
 | --- | --- |
@@ -172,16 +178,17 @@ Variáveis do serviço Render:
 | `DATABASE_URL` | `jdbc:postgresql://<host-do-pooler>:5432/postgres?sslmode=require` |
 | `DATABASE_USERNAME` | Usuário exato mostrado pelo Supabase para o pooler |
 | `DATABASE_PASSWORD` | Senha do banco Supabase |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_URL` | Somente a origem: `https://<project-ref>.supabase.co` |
 | `SUPABASE_STORAGE_BUCKET` | `nexthub-resumes` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Chave de serviço do projeto; segredo exclusivo do back-end |
 | `NEXTHUB_CORS_ALLOWED_ORIGIN` | URL HTTPS exata do front-end Vercel |
 | `NEXTHUB_SEED_ENABLED` | `false` |
 | `DATABASE_POOL_MAX` | `5` (opcional) |
+| `SESSION_TIMEOUT` | `30m` (opcional) |
 
-No `.env.example`, `VITE_API_URL` configura somente o proxy local do Vite; os demais valores são referências e o Spring não carrega esse arquivo. Configure as variáveis de produção nos painéis dos provedores; não envie chaves, senhas ou arquivos `.env` ao Git. Não torne o bucket público e nunca configure a chave de serviço no Vercel. O seed de demonstração fica desabilitado por padrão em `prod`.
+No `.env.example`, `VITE_API_URL` configura o proxy local do Vite; as demais entradas são placeholders de deploy e o Spring não carrega o arquivo da raiz. O carregador opcional do back-end lê `Back-end/.env` antes do Spring, mas variáveis do sistema operacional têm prioridade. Configure valores de produção nos painéis dos provedores; não envie chaves, senhas ou arquivos `.env` ao Git. Mantenha o bucket privado e nunca configure a chave de serviço na Vercel. O seed de demonstração fica desabilitado por padrão em `prod`; se precisar carregar dados de demonstração, habilite-o para uma inicialização controlada com uma única instância e depois restaure `false`.
 
-**Limites importantes do plano gratuito:** Render Free pode suspender a API após 15 minutos sem tráfego, demora para acordar e tem sistema de arquivos efêmero; o SQLite local e os arquivos locais não persistem nesse ambiente. Supabase Free atualmente inclui 500 MB de banco e 1 GB de arquivos, mas pode pausar projetos após uma semana sem atividade e não substitui uma estratégia de backup. Os limites podem mudar; confira os links oficiais antes de configurar. O próprio Render recomenda não usar instâncias Free para aplicações de produção. Portanto, esta configuração é adequada para demonstração e avaliação, não oferece SLA ou durabilidade de produção; use serviços pagos e backups verificados se os dados forem importantes. Como currículos contêm dados pessoais, teste com dados fictícios até estabelecer consentimento, retenção e requisitos de privacidade.
+**Limitações de hospedagem:** planos gratuitos podem suspender ou pausar serviços, impor limites de recursos ou usar sistemas de arquivos efêmeros; esses comportamentos e cotas mudam. Não dependa do SQLite nem de arquivos locais para dados persistentes em produção e mantenha backups verificados para registros importantes. Esta configuração é voltada a demonstração e avaliação, salvo se os serviços e controles operacionais forem atualizados. Currículos contêm dados pessoais; use dados fictícios até definir consentimento, retenção e requisitos de privacidade.
 
 Referências oficiais: [planos Supabase](https://supabase.com/pricing), [conexões PostgreSQL do Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres), [buckets privados](https://supabase.com/docs/guides/storage/buckets/fundamentals), [limites Render Free](https://render.com/docs/free) e [plano Hobby da Vercel](https://vercel.com/docs/plans/hobby).
 
@@ -206,5 +213,6 @@ Também confirme no ambiente hospedado `/actuator/health`, login e persistência
 
 ## Links
 
-- **Repositório:** <https://github.com/Levi-dev6638/mural-de-oportunidades>
-- **Deploy:** Preparado, mas não publicado
+- **Repositório:** <https://github.com/Levi-dev6638/NextHub>
+- **API de produção:** <https://nexthub-backend.onrender.com>
+- **Status do front-end Vercel:** consulte o painel do projeto

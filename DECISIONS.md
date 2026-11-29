@@ -34,11 +34,11 @@ I use this log to explain the decisions that define the current NextHub MVP. I g
 - **Alternatives I considered:** I could have stored plaintext credentials, exposed uploads as static files, or introduced an external identity provider.
 - **Why I chose it:** this fits a local MVP and prevents direct public access to résumés. A production deployment still needs durable shared session storage and managed file storage.
 
-## 24 November 2026 — Explainable recommendations
+## 24 November 2026 — Explainable recommendations (current behavior clarified 29 November)
 
-- **My decision:** I calculate recommendations deterministically from the student's interests, education, and preferred format, and show a short explanation for each match.
+- **My decision:** I calculate up to three recommendations deterministically from the student's selected area of interest, course names, and preferred format, and show a short explanation for each match. I do not call an external AI service, and the education field is not an input to the current recommendation calculation.
 - **Alternatives I considered:** I could have used random ordering, keyword-only recommendations, or an opaque external AI ranking service.
-- **Why I chose it:** the result is predictable and easy to explain during the presentation, without external APIs or service costs.
+- **Why I chose it:** the result is predictable and easy to explain during the presentation, while allowing a student to select one interest area in the same style as the board filter, without external APIs or service costs.
 
 ## 24 November 2026 — Saved opportunities and application navigation
 
@@ -108,8 +108,28 @@ I use this log to explain the decisions that define the current NextHub MVP. I g
 - **Alternatives I considered:** I could have kept a separate résumé button in the candidate row or left status on a different line.
 - **Why I chose it:** the candidate row stays organized while résumé access remains available from the profile.
 
-## Free-tier hosting preparation
+## Free-tier hosting preparation (initial decision; status updated 29 November)
 
-- **My decision:** I kept SQLite and local files as development defaults and added a `prod` profile with PostgreSQL/Flyway, JDBC sessions, and résumés in a private Supabase Storage bucket. I prepared the frontend for Vercel and the Java API for Render with Docker, without publishing any services.
+- **My decision at that time:** I kept SQLite and local files as development defaults and added a `prod` profile with PostgreSQL/Flyway, JDBC sessions, and résumés in a private Supabase Storage bucket. I prepared the frontend for Vercel and the Java API for Render with Docker; at the time of this entry, I had not published services.
 - **Alternatives I considered:** I could have replaced the local architecture, used public résumé storage, or published before validating services and credentials.
-- **Why I chose it:** this preserves the existing local workflow and documents a reproducible hosting path while keeping secrets and documents out of the frontend. Free plans have inactivity suspension, resource limits, and no production-grade reliability guarantees; I therefore treat this deployment as a demo and require paid services and verified backups for dependable use.
+- **Why I chose it:** this preserves the existing local workflow and documents a reproducible hosting path while keeping secrets and documents out of the frontend.
+- **Current status:** the production API is hosted on Render and uses Supabase PostgreSQL and private Storage. The Vercel rewrite points to the Render API. Deployment logs confirmed that Flyway baselined the existing schema at version `0` and applied V1 and V2, reaching version `2`. This repository does not verify current service uptime or the Vercel frontend's deployment status.
+- **Operational note:** provider quotas and free-tier behavior can change. Do not rely on ephemeral local files for durable production data; use verified backups and confirm current provider limits before depending on the deployment.
+
+## 28–29 November 2026 — Environment loading, sessions, and production database
+
+- **My decision:** I kept SQLite, local files, and the default development profile for local runs, while using PostgreSQL, Flyway, Spring Session JDBC, and Supabase Storage in `prod`. I added optional loading of `Back-end/.env` before Spring startup, with existing operating-system variables taking precedence.
+- **Alternatives I considered:** I could have required developers to export every variable manually, loaded the root `.env.example` in Spring, or forced the production profile for all runs.
+- **Why I chose it:** the optional backend-local file simplifies Windows development without changing production environment-variable precedence or requiring production credentials for the local defaults. The Flyway baseline permits the existing Supabase `public` schema to start without prior history; the recorded deployment then applied V1 and V2.
+
+## 29 November 2026 — Additive demonstration seed
+
+- **My decision:** I made the optional demo seed insert only records that are missing, with individual checks for users, opportunities, applications, and favorites. Existing records are preserved; conflicts in user IDs or email addresses are skipped rather than overwriting accounts. The seed does not create or modify résumés.
+- **Alternatives I considered:** I could have required an empty users table or replaced records that matched the seed.
+- **Why I chose it:** the presentation data can be added to a database that already contains real users without deleting or changing their data. `NEXTHUB_SEED_ENABLED` remains an explicit control and is `false` by default in production.
+
+## 29 November 2026 — Supabase Storage upload requests
+
+- **My decision:** I construct upload requests as `POST /storage/v1/object/{bucket}/{file_path}` using a project-root `SUPABASE_URL` and backend-only authorization and `apikey` headers.
+- **Alternatives I considered:** I could have appended Storage paths to the configured URL or exposed the service key to the frontend.
+- **Why I chose it:** a single, well-defined endpoint avoids malformed paths, and keeping the service credential in the backend preserves the existing authorization boundary. Download behavior remains separate from the upload request construction.

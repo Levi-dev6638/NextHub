@@ -69,8 +69,8 @@ I never commit API keys, passwords, or other secrets. I keep those values in a `
 
 - **Main prompt:** I asked to replace the active Node/Express and JSON backend with Java/Spring Boot, Hibernate/JPA, and SQLite; keep React/Vite integrated; preserve existing user flows; and document and verify the migration.
 - **What I had the AI generate or change:** I added the Spring Boot API, JPA entities and repositories, demo-data seeding, session login with BCrypt hashes, REST endpoints, and local SQLite persistence. I removed the competing Express API and unused React starter; updated the frontend proxy, root scripts, CI, and bilingual documentation; corrected the Maven Wrapper distribution URL; and documented PowerShell and Git Bash commands.
-- **What I kept:** I kept the active React/Vite interface and fictional demo accounts and opportunities, using SQLite for runtime persistence. I configured the seed JSON to be read only when the database has no users.
-- **What I corrected or rejected, and why:** I superseded the earlier Node/Express architecture decision and kept it only as historical context. I excluded the untracked local account-data file from this migration. I made no push and do not claim a remote workflow run.
+- **What I kept:** I kept the active React/Vite interface and fictional demo accounts and opportunities, using SQLite for runtime persistence. At that time, I configured the seed JSON to run only when the database had no users.
+- **What I corrected or rejected, and why:** I superseded the earlier Node/Express architecture decision and kept it only as historical context. I excluded the untracked local account-data file from this migration. The empty-database seed condition was later replaced by the additive, idempotent seed recorded below. I made no push and do not claim a remote workflow run.
 - **How I verified it:** the Java backend test passed (1 test, 0 failures), as did frontend lint and production build. I smoke-tested local login and opportunity retrieval against the running API. I did not run GitHub Actions remotely.
 
 ### 26/11/2026 — Visual adjustments and “View résumé” buttons
@@ -113,3 +113,27 @@ I never commit API keys, passwords, or other secrets. I keep those values in a `
 - **What I kept:** I kept the layout fixes and profile-to-résumé navigation while preserving the existing modal colors and behavior.
 - **What I corrected or rejected, and why:** I removed “View résumé” from the candidate row to reduce visible actions; the résumé remains available through “View profile.” I preserved the opportunity modal's horizontal size and overall design.
 - **How I verified it:** frontend lint, production build, and `git diff --check` passed; all 14 E2E tests passed after my final refinements. I did not push to GitHub or run remote Actions.
+
+### 28–29/11/2026 — Production configuration and deployment integration
+
+- **Main prompt:** I asked to prepare the Maven Wrapper for Linux, load backend-local `.env` values before Spring startup without overriding operating-system variables, configure Spring Session JDBC migrations and Flyway baseline behavior, and document the Render/Supabase production setup.
+- **What I had the AI generate or change:** the repository history records Linux line-ending and executable-bit handling for `Back-end/mvnw`, an optional backend `.env` loader, a Spring Session JDBC migration, production Flyway baseline settings, and Docker/Render configuration using the Maven Wrapper. Pull requests #31 and #32 were merged; #33 updated the Vercel rewrite to the Render API.
+- **What I kept:** I kept SQLite and local file storage as the development defaults, and production-only PostgreSQL, JDBC sessions, and Supabase Storage behind the `prod` profile. Operating-system variables remain authoritative over `.env`; production secrets belong in provider settings.
+- **What I corrected or rejected, and why:** I did not force the `prod` profile locally or move service credentials to the frontend. I did not access or modify production data during these repository changes.
+- **How I verified it:** the repository contains separate Windows and Unix Maven Wrapper scripts, and the production Docker build invokes `./mvnw -B -Pproduction -DskipTests package`. I was given Render deployment logs confirming Flyway baseline version `0` followed by successful V1 and V2 migrations to version `2`; I did not independently access the Render or Supabase dashboards.
+
+### 29/11/2026 — Idempotent demo seed and Supabase résumé uploads
+
+- **Main prompt:** I asked to make the production demo seed additive and safe alongside existing users, and to fix the Supabase Storage upload URL after a `PGRST125` invalid-path response.
+- **What I had the AI generate or change:** the seed now checks users, opportunities, applications, and favorites individually, preserves existing records, skips ID/email conflicts, and does not create or alter résumés. The upload request uses `POST /storage/v1/object/{bucket}/{file_path}` with the configured project-root URL and backend authorization headers. Pull request #34 records the seed work; #35 contains the Storage upload work and was open during this history review.
+- **What I kept:** I kept the `NEXTHUB_SEED_ENABLED` control, its disabled production default, the existing database schema, and backend-only Supabase credentials. I did not access the production database, change Render variables, or make a commit or push for these changes.
+- **What I corrected or rejected, and why:** I rejected the global empty-users guard because it prevented demo records from being added to a database with real accounts. I did not change authentication, sessions, CORS, or résumé download behavior to fix the upload path.
+- **How I verified it:** the latest backend test run recorded for these changes passed 13 tests with no failures. This verifies local tests only; it does not simulate a live Supabase upload.
+
+### 29/11/2026 — Bilingual documentation audit
+
+- **Main prompt:** I asked for a review of all project documentation against the current code and Git history, with equivalent English and Brazilian Portuguese updates and no source, configuration, or test changes.
+- **What I had the AI generate or change:** I reviewed both `main` and the current `feat/deploy-web` history, recent pull requests #31–#35, the current frontend/backend configuration and flows, and all eight tracked Markdown documents. I updated the README pair, decision log pair, AI log pair, and original briefing pair to distinguish current behavior from historical plans and to keep deployment claims appropriately qualified.
+- **What I kept:** I preserved the original immersion briefing and earlier decisions as history, while documenting current architecture, recommendation inputs, seed behavior, migrations, résumé storage, and deployment integration.
+- **What I corrected or rejected, and why:** I removed stale claims that the application was unpublished, that seed required an empty database, and that recommendations used education or an external AI service. I did not claim that Vercel is currently serving the frontend or that a specific recent CI run passed.
+- **How I verified it:** I checked the documentation against repository configuration, source code, and Git history. I ran `git diff --check` and confirmed that the changes are limited to documentation files; I did not run application tests for documentation-only changes.
