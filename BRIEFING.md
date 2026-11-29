@@ -100,3 +100,11 @@ Anyone on the team may be asked about any part of the project. Use AI thoughtful
 
 Good work — and may the week be intense, collaborative, and well documented.
 
+## Project state as of 29 November 2026
+
+This section records the current implementation for context; the theme, requirements, out-of-scope list, and evaluation criteria above preserve the original immersion briefing and are not a live checklist.
+
+NextHub now has a React 18/Vite frontend and a Java 25/Spring Boot 3.5.7 API. Local development uses SQLite, local résumé files, and the default development profile. Production uses a Render-hosted API, Supabase PostgreSQL with Flyway schema history at version 2, Spring Session JDBC, and private Supabase Storage. The frontend is configured to proxy API requests to Render, but this repository does not confirm the Vercel frontend's current deployment or uptime.
+
+The application includes student and company accounts, opportunity publishing and search, favorites, applications with basic status management, and authorized résumé upload and access. These flows are not a full recruitment or selection platform. Recommendations are deterministic, use the student's single selected interest area, course names, and preferred format, and do not call an external AI service. GitHub Actions runs checks and browser tests; the workflow does not deploy the application.
+

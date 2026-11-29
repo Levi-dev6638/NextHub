@@ -11,21 +11,21 @@ I saw students finding opportunities scattered across social networks, group cha
 ## MVP features
 
 - I implemented student and company registration, login, and logout.
-- I created student profiles with courses, interests, education, preferred format, and availability.
+- I created student profiles with one selected area of interest, courses, education, preferred format, and availability.
 - I added PDF résumé uploads (up to 5 MB) and restricted access to the applicant and the relevant company.
-- I implemented opportunity listings, text search, and filters by type, format, subject, and area.
+- I implemented opportunity listings, text search, and filters by type, format, and area. Text search also covers subjects.
 - I added opportunity details, explainable recommendations, favorites, and internal or external applications.
 - I let companies create, edit, and close opportunities, review applicants, and update application statuses. Companies can open a résumé from the candidate profile and change the status alongside the profile action; students can withdraw their applications.
 - I configured application-based notifications to become read when opened; the unread indicator appears only while unread items remain in the current browser.
 - I built a responsive interface with a light/dark theme, role-specific navigation, and a fixed mobile navigation bar that accounts for device safe areas. I kept favorite-grid columns consistent with fewer items, added a sliding tab indicator, and made opportunity details a centered, internally scrollable modal.
-- I prepared fictional local demonstration data: 20 opportunities, 10 users, and 14 applications.
+- I prepared fictional demonstration data: 20 opportunities, 10 users, 14 applications, and 3 favorites.
 
-I require a résumé for internal applications and send students to the published application URL for external listings. I calculate recommendations deterministically from profile interests, education, and preferred format; the application does not call an external AI service.
+I require a résumé for internal applications and send students to the published application URL for external listings. I calculate up to three recommendations deterministically from the selected area of interest, course names, and preferred format; the application does not call an external AI service.
 
 ## Technology
 
 - **Frontend:** I chose React 18, Vite 6, JavaScript, and CSS.
-- **Backend:** I chose Java 25, Spring Boot 3.5, Spring Data JPA, Hibernate 6, and Bean Validation.
+- **Backend:** I chose Java 25, Spring Boot 3.5.7, Spring Data JPA, Hibernate 6, and Bean Validation.
 - **Persistence:** I use SQLite and local files for development; the hosting configuration uses PostgreSQL and private Supabase Storage.
 - **Tests and quality:** I use JUnit 5, Spring Boot Test, Maven, ESLint, and GitHub Actions.
 
@@ -36,6 +36,7 @@ I require a résumé for internal applications and send students to the publishe
 ├── Back-end/
 │   ├── src/main/java/br/com/nexthub/
 │   ├── src/main/resources/application.properties
+│   ├── src/main/resources/db/migration/
 │   ├── data/nexthub.sqlite
 │   ├── uploads/
 │   └── pom.xml
@@ -45,11 +46,12 @@ I require a résumé for internal applications and send students to the publishe
 │   └── eslint.config.js
 ├── .github/workflows/ci.yml
 ├── .env.example
-├── package.json              # Backend scripts and dependencies
+├── scripts/maven-wrapper.mjs
+├── package.json              # Root development and test scripts
 └── README.md
 ```
 
-I organized `frontend/` and `Back-end/` as the single active application. I import fictional data from `backend/data/seed.json` only on first initialization and keep runtime data in SQLite. I back up `Back-end/data/nexthub.sqlite` before manual maintenance.
+I organize `frontend/` and `Back-end/` as the single active application. The Maven build packages fictional data from `backend/data/seed.json`. The seed runs only when enabled and inserts missing records without updating existing users, opportunities, applications, or favorites. I keep local runtime data in SQLite and back up `Back-end/data/nexthub.sqlite` before manual maintenance.
 
 ## Prerequisites and setup
 
@@ -65,7 +67,7 @@ npm --prefix frontend ci
 copy .env.example .env
 ```
 
-On macOS/Linux, use `cp .env.example .env` instead of `copy`. The root `.env` configures only the Vite proxy. The backend optionally loads `Back-end/.env` at startup; if it is absent, the defaults in `application.properties` apply. Existing operating-system variables take precedence. Do not set `SPRING_PROFILES_ACTIVE=prod` for local development; without that explicit setting, SQLite and local file storage remain in use.
+On macOS/Linux, use `cp .env.example .env` instead of `copy`. The root `.env` configures the Vite proxy; `VITE_API_URL` defaults to `http://localhost:8080/api`. The other values in `.env.example` are deployment references and are not loaded by Spring from the root `.env`. The backend optionally loads `Back-end/.env` before Spring starts; if it is absent, the defaults in `application.properties` apply. Existing operating-system variables take precedence. Do not set `SPRING_PROFILES_ACTIVE=prod` for local development; without that explicit setting, SQLite and local file storage remain in use.
 
 ## Run locally
 
@@ -78,7 +80,7 @@ cd Back-end
 .\mvnw.cmd spring-boot:run
 ```
 
-In Git Bash, macOS, or Linux:
+Alternatively, run `npm run dev:backend` from the repository root. In Git Bash, macOS, or Linux:
 
 ```sh
 cd Back-end
@@ -91,14 +93,18 @@ Terminal 2 — Vite frontend:
 npm run dev:frontend
 ```
 
-Then I open <http://localhost:5173>; Vite proxies my `/api` requests to `http://localhost:8080`.
+Then I open <http://localhost:5173/#/mural>; Vite proxies `/api` requests to the backend origin configured by `VITE_API_URL`.
 
-I configured the backend to create or update `Back-end/data/nexthub.sqlite` with Hibernate (`ddl-auto=update`) without deleting existing data. I can set the allowed CORS origin with `NEXTHUB_CORS_ALLOWED_ORIGIN` (default: `http://localhost:5173`).
+I configured the backend to create or update `Back-end/data/nexthub.sqlite` with Hibernate (`ddl-auto=update`) without deleting existing data. Local seed loading is enabled by default and idempotent; production seed loading remains disabled by default. I can set the allowed CORS origin with `NEXTHUB_CORS_ALLOWED_ORIGIN` (default: `http://localhost:5173`).
 
 For demonstrations, I use these fictional accounts, both with the password `demo1234`:
 
 - Student: `ana@nexthub.demo`
 - Company: `talentos@nexthub.demo`
+
+## Frontend
+
+I use React, JSX, Vite, and React Router's `HashRouter`; application routes appear after `#` (for example, `http://localhost:5173/#/mural`). I keep pages in `frontend/src/pages/`, shared components in `frontend/src/components/`, API calls in `frontend/src/services/api.js`, and the Vite proxy configuration in `frontend/vite.config.js`. The frontend sends same-origin `/api` requests and uses the Vercel rewrite in production.
 
 ## API endpoints
 
@@ -132,7 +138,7 @@ cd Back-end
 bash ./mvnw test
 ```
 
-With the backend integration tests, I verify registration, profile updates including course persistence, résumé upload, application submission and withdrawal, and company opportunity publishing. With the 14 frontend browser tests, I verify registration and login, student applications, company publishing, notification read state, candidate profile and résumé access, card interactions, tabs, dialogs, and mobile navigation while scrolling. To run the browser tests, I install Chromium once and run:
+The Maven suite currently covers backend startup, profile and application flows, seed idempotency, environment loading, and Supabase Storage request construction. The 14 frontend browser tests cover registration and login, student applications, company publishing, notification read state, candidate profile and résumé access, card interactions, tabs, dialogs, and mobile navigation while scrolling. To run the browser tests, I install Chromium once and run:
 
 ```sh
 cd frontend
@@ -145,21 +151,25 @@ I configured Playwright to start the API and Vite automatically and to use a tem
 
 ## CI
 
-I configured GitHub Actions to run on pull requests targeting `main` and on pushes to `main`. The workflow installs both dependency sets, lints and builds the frontend, runs backend integration tests, and exercises frontend happy paths with Playwright. I keep this configuration in `.github/workflows/ci.yml`. The latest run I checked for `dev`, on commit `7be0a89`, completed successfully ([run 7](https://github.com/Levi-dev6638/NextHub/actions/runs/45915995752)).
+I configured GitHub Actions to run on pull requests targeting `main` and on pushes to `main`. The workflow installs both dependency sets and Chromium, lints and builds the frontend, runs backend tests, and exercises frontend happy paths with Playwright. I keep this configuration in `.github/workflows/ci.yml`. The workflow verifies changes; it does not contain a deployment job. Check GitHub Actions for the status of a specific run.
 
 ## Persistence and security
 
-I modeled the main tables for users, opportunities, applications, favorites, and résumés; I calculate recommendations dynamically from the student profile. Locally, I use Hibernate (`ddl-auto=update`) with SQLite and store files in `Back-end/uploads/`. The `prod` profile uses PostgreSQL with Flyway migrations and database-backed HTTP sessions. Résumés are stored in a private Supabase Storage bucket; only the API uses the service key, after checking student or company authorization. I import `backend/data/seed.json` only when enabled and when the database has no users. I protect passwords with BCrypt hashes and limit résumé uploads to 5 MB.
+I modeled tables for users, opportunities, applications, favorites, and résumés. Authentication uses server-side HTTP sessions and BCrypt password hashes. Local development uses SQLite, Hibernate (`ddl-auto=update`), local file storage, and in-memory sessions. The `prod` profile uses PostgreSQL, Flyway, and JDBC-backed sessions; the production session schema is managed by migration V2, with Spring Session schema initialization disabled. Production uses private Supabase Storage. The API validates PDF uploads up to 5 MB and authorizes downloads for the résumé owner or a company that received an application from that student for one of its opportunities. The Supabase service key is backend-only. Production seed loading is controlled by `NEXTHUB_SEED_ENABLED` and defaults to `false`.
 
-## Deployment preparation (not published)
+## Production hosting configuration
 
-I prepared hosting with Vercel for the frontend, Render for the Java API, and Supabase for PostgreSQL and résumés. This repository has not created or published any hosted services. The recommended setup is:
+The production backend runs on Render and uses Supabase PostgreSQL and private Storage. `frontend/vercel.json` is configured to proxy `/api/*` to the Render API at `https://nexthub-backend.onrender.com`. The repository records this integration but does not establish current service uptime or confirm the Vercel frontend's deployment status. The GitHub Actions workflow runs checks only; it is not the deployment pipeline.
 
-1. **Supabase:** create a project and a private Storage bucket named `nexthub-resumes`. Restrict it to PDFs and 5 MB. In the **Connect** panel, copy the **Shared Pooler — Session mode** connection details; this mode works with Render's IPv4 network and supports JDBC sessions and migrations. Use the pooler values to configure the JDBC URL, username, and password. Flyway applies the schema migration when the API starts for the first time.
-2. **Render:** create a Docker Web Service connected to this repository. Set the root directory to `.` (build context at the repository root), Dockerfile to `Back-end/Dockerfile`, and health check to `/actuator/health`. Add the environment variables below in the service dashboard; do not put them in source or the frontend.
-3. **Vercel:** import the repository with `frontend/` as the root directory. The Vite build outputs `dist/`; the app uses relative `/api` paths, so the deployment does not need `VITE_API_URL`. Once Render provides the public API URL, replace `https://your-nexthub-api.onrender.com` in `frontend/vercel.json` with the actual API origin. The rewrite proxies `/api/*` through the frontend domain so browser sessions remain same-origin.
+The current deployment is configured as follows:
 
-Render service variables:
+1. **Supabase:** PostgreSQL and a private Storage bucket named `nexthub-resumes` are used by the production API. `SUPABASE_URL` must be the project origin only, such as `https://<project-ref>.supabase.co`, without `/storage/v1` or another path. The database uses the Supabase session-mode pooler connection details.
+2. **Render:** the API is built from the repository root using `Back-end/Dockerfile`; the Dockerfile builds with the Maven Wrapper and the `production` profile. The server reads the port from `PORT` (default `8080`) and exposes `/actuator/health`.
+3. **Vercel:** configure `frontend/` as the project root. Vite outputs `dist/`, and the existing rewrite forwards `/api/*` to Render so browser sessions remain same-origin. The rewrite destination is the configured Render API URL; change it only when the API origin changes.
+
+The production database had no Flyway history when it was baselined at version `0`; deployment logs confirmed V1 and V2 were then applied successfully, reaching version `2`. V1 creates the application tables and V2 creates the Spring Session JDBC tables. Subsequent startups use the existing Flyway history; these successful migrations are not reapplied.
+
+Configure these values in the Render dashboard, not in source files or the frontend:
 
 | Variable | Value |
 | --- | --- |
@@ -167,16 +177,17 @@ Render service variables:
 | `DATABASE_URL` | `jdbc:postgresql://<pooler-host>:5432/postgres?sslmode=require` |
 | `DATABASE_USERNAME` | Exact pooler username shown by Supabase |
 | `DATABASE_PASSWORD` | Supabase database password |
-| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_URL` | Project origin only: `https://<project-ref>.supabase.co` |
 | `SUPABASE_STORAGE_BUCKET` | `nexthub-resumes` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Project service key; backend-only secret |
 | `NEXTHUB_CORS_ALLOWED_ORIGIN` | Exact HTTPS URL of the Vercel frontend |
 | `NEXTHUB_SEED_ENABLED` | `false` |
 | `DATABASE_POOL_MAX` | `5` (optional) |
+| `SESSION_TIMEOUT` | `30m` (optional) |
 
-In `.env.example`, `VITE_API_URL` configures only the local Vite proxy; the other values are references and Spring does not load this file. Set production variables in the provider dashboards; never commit keys, passwords, or `.env` files. Keep the bucket private and never configure the service key in Vercel. Demo seeding is disabled by default in `prod`.
+In `.env.example`, `VITE_API_URL` configures the local Vite proxy; the remaining entries are placeholders for deployment and Spring does not load the root file. The backend's optional `.env` loader reads `Back-end/.env` before Spring starts, while operating-system variables take precedence. Set production variables in provider dashboards; never commit keys, passwords, or `.env` files. Keep the bucket private and never configure the service key in Vercel. Demo seeding is disabled by default in `prod`; if a demo load is needed, enable it for a controlled single-instance startup and then restore `false`.
 
-**Important free-tier limitations:** Render Free can suspend the API after 15 minutes without traffic, takes time to wake up, and has an ephemeral filesystem; local SQLite and files do not persist there. Supabase Free currently includes 500 MB of database and 1 GB of file storage, but projects may pause after a week without activity, and the tier is not a backup strategy. Limits can change, so check the provider links before setup. Render explicitly recommends against using Free instances for production applications. This setup is therefore suitable for demos and evaluation, not production reliability; use paid services and verified backups if the data matters. Since résumés contain personal information, use fictional data until consent, retention, and privacy requirements are established.
+**Hosting limitations:** free plans can sleep, pause, impose resource limits, or use ephemeral filesystems; those behaviors and quotas change over time. Do not rely on local SQLite or local files for durable production data, and maintain verified backups for important records. This setup is intended for demonstration and evaluation unless the services and operational controls are upgraded accordingly. Résumés contain personal information; use fictional data until consent, retention, and privacy requirements are established.
 
 Official references: [Supabase plans](https://supabase.com/pricing), [Supabase PostgreSQL connections](https://supabase.com/docs/guides/database/connecting-to-postgres), [private buckets](https://supabase.com/docs/guides/storage/buckets/fundamentals), [Render Free limitations](https://render.com/docs/free), and [Vercel Hobby plan](https://vercel.com/docs/plans/hobby).
 
@@ -201,5 +212,6 @@ Also verify `/actuator/health`, login and session persistence, registration/appl
 
 ## Links
 
-- **Repository:** <https://github.com/Levi-dev6638/mural-de-oportunidades>
-- **Deployment:** Prepared, not published
+- **Repository:** <https://github.com/Levi-dev6638/NextHub>
+- **Production API:** <https://nexthub-backend.onrender.com>
+- **Vercel frontend status:** Check the Vercel project dashboard
